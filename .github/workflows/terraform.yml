@@ -87,3 +87,11 @@ jobs:
       - name: Validate
         working-directory: ${{ matrix.directory }}
         run: terraform validate
+
+      - name: Run unit tests
+        working-directory: ${{ matrix.directory }}
+        if: hashFiles(format('{0}/tests/*_unit_test.tftest.hcl', matrix.directory)) != ''
+        run: |
+          for test_file in tests/*_unit_test.tftest.hcl; do
+            terraform test -filter="$test_file"
+          done
