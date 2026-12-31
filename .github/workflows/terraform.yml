@@ -1,0 +1,100 @@
+name: Terraform checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  changed-folders:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.find-folders.outputs.matrix }}
+      has-terraform: ${{ steps.find-folders.outputs.has-terraform }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - id: changed-files
+        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        with:
+          matrix: true
+
+      - id: find-folders
+        name: Find changed Terraform folders
+        env:
+          ALL_CHANGED_FILES: ${{ steps.changed-files.outputs.all_changed_and_modified_files }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+
+          const changedFiles = JSON.parse(process.env.ALL_CHANGED_FILES);
+          const folders = new Set();
+
+          for (const file of changedFiles) {
+            let folder = path.posix.dirname(file);
+
+            while (true) {
+              const absoluteFolder = path.join(process.cwd(), folder);
+              if (fs.existsSync(absoluteFolder) && fs.readdirSync(absoluteFolder).some(
+                (name) => name.endsWith('.tf') && fs.statSync(path.join(absoluteFolder, name)).isFile(),
+              )) {
+                folders.add(folder);
+                break;
+              }
+
+              const parent = path.posix.dirname(folder);
+              if (parent === folder) break;
+              folder = parent;
+            }
+          }
+
+          const directories = [...folders].sort();
+          const matrixDirectories = directories.length > 0 ? directories : ['__no_terraform__'];
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            `matrix=${JSON.stringify({ directory: matrixDirectories })}\n` +
+              `has-terraform=${directories.length > 0}\n`,
+          );
+          NODE
+
+  terraform-check:
+    needs: changed-folders
+    if: needs.changed-folders.outputs.has-terraform == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.changed-folders.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.0
+
+      - name: Check formatting
+        working-directory: ${{ matrix.directory }}
+        run: terraform fmt -check
+
+      - name: Initialize
+        working-directory: ${{ matrix.directory }}
+        run: terraform init -backend=false -input=false
+
+      - name: Validate
+        working-directory: ${{ matrix.directory }}
+        run: terraform validate
+
+      - name: Run unit tests
+        working-directory: ${{ matrix.directory }}
+        if: hashFiles(format('{0}/tests/*_unit_test.tftest.hcl', matrix.directory)) != ''
+        run: |
+          for test_file in tests/*_unit_test.tftest.hcl; do
+            terraform test -filter="$test_file"
+          done
