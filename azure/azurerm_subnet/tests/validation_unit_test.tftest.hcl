@@ -51,6 +51,46 @@ run "test_valid_subnet_name" {
   }
 }
 
+run "test_valid_gateway_subnet_name" {
+  command = plan
+
+  variables {
+    name = "GatewaySubnet"
+  }
+}
+
+run "test_valid_azure_firewall_subnet_name" {
+  command = plan
+
+  variables {
+    name = "AzureFirewallSubnet"
+  }
+}
+
+run "test_valid_azure_firewall_management_subnet_name" {
+  command = plan
+
+  variables {
+    name = "AzureFirewallManagementSubnet"
+  }
+}
+
+run "test_valid_azure_bastion_subnet_name" {
+  command = plan
+
+  variables {
+    name = "AzureBastionSubnet"
+  }
+}
+
+run "test_valid_route_server_subnet_name" {
+  command = plan
+
+  variables {
+    name = "RouteServerSubnet"
+  }
+}
+
 run "test_empty_address_prefixes" {
   command = plan
 

@@ -15,8 +15,14 @@ variable "name" {
   type        = string
 
   validation {
-    condition     = can(regex("^snet-[a-zA-Z0-9]+[0-9]+$", var.name))
-    error_message = "Subnet name must follow the format snet-<function>-<instance>, where the instance is numeric."
+    condition = contains([
+      "GatewaySubnet",
+      "AzureFirewallSubnet",
+      "AzureFirewallManagementSubnet",
+      "AzureBastionSubnet",
+      "RouteServerSubnet",
+    ], var.name) || can(regex("^snet-[a-zA-Z0-9]+[0-9]+$", var.name))
+    error_message = "Subnet name must follow the format snet-<function>-<instance>, where the instance is numeric, or be a reserved Azure subnet name."
   }
 }
 
