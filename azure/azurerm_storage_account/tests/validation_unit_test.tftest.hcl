@@ -65,3 +65,52 @@ run "test_invalid_public_network_access" {
     var.storage_account_public_network_access
   ]
 }
+
+run "test_storage_account_name_at_max_length" {
+  command = plan
+
+  variables {
+    storage_account_name = "abcdefghijklmnopqrstuvwx"
+  }
+
+  assert {
+    condition     = azurerm_storage_account.main.name == "abcdefghijklmnopqrstuvwx"
+    error_message = "A 24-character lowercase alphanumeric storage account name should be accepted"
+  }
+}
+
+run "test_storage_account_name_too_long" {
+  command = plan
+
+  variables {
+    storage_account_name = "abcdefghijklmnopqrstuvwxy"
+  }
+
+  expect_failures = [
+    var.storage_account_name
+  ]
+}
+
+run "test_storage_account_name_uppercase" {
+  command = plan
+
+  variables {
+    storage_account_name = "Teststorage123"
+  }
+
+  expect_failures = [
+    var.storage_account_name
+  ]
+}
+
+run "test_storage_account_name_non_alphanumeric" {
+  command = plan
+
+  variables {
+    storage_account_name = "test-storage123"
+  }
+
+  expect_failures = [
+    var.storage_account_name
+  ]
+}

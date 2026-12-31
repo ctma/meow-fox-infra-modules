@@ -69,6 +69,11 @@ variable "storage_account_min_tls_version" {
 variable "storage_account_name" {
   description = "Globally unique name of the storage account"
   type        = string
+
+  validation {
+    condition     = length(var.storage_account_name) <= 24 && can(regex("^[a-z0-9]+$", var.storage_account_name))
+    error_message = "storage_account_name must be at most 24 characters and contain only lowercase letters and numbers."
+  }
 }
 
 variable "storage_account_public_network_access" {
