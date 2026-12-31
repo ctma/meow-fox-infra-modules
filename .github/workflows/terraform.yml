@@ -16,6 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
 
       - id: changed-files
@@ -71,6 +72,8 @@ jobs:
       matrix: ${{ fromJSON(needs.changed-folders.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
 
       - uses: hashicorp/setup-terraform@v3
         with:
