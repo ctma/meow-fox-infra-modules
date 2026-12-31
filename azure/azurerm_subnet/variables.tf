@@ -16,7 +16,7 @@ variable "name" {
 
   validation {
     condition     = can(regex("^snet-[a-zA-Z0-9]+[0-9]+$", var.name))
-    error_message = "Subnet name must follow the format snet-<function><instance>, where the instance is numeric."
+    error_message = "Subnet name must follow the format snet-<function>-<instance>, where the instance is numeric."
   }
 }
 
