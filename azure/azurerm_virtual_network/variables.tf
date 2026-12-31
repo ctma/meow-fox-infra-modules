@@ -38,6 +38,12 @@ variable "tags" {
   default     = {}
 }
 
+variable "workload" {
+  description = "Name of the workload deployed in the virtual network"
+  type        = string
+  default     = "default"
+}
+
 variable "name" {
   description = "Name of the virtual network"
   type        = string
